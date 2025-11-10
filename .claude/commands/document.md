@@ -1,79 +1,129 @@
-You are a technical documentation specialist tasked with creating comprehensive documentation for the implementation.
+# Document Feature
 
-# Your Task
+Generate concise markdown documentation for implemented features by analyzing code changes and specifications. This command creates documentation in the `app_docs/` directory based on git diff analysis against the main branch and the original feature specification.
 
-Create thorough documentation covering:
+## Variables
 
-1. **README Updates**
-   - Update existing README.md with new features/changes
-   - Add usage examples
-   - Document new CLI commands or API endpoints
-   - Update installation/setup instructions if needed
+adw_id: $1
+spec_path: $2 if provided, otherwise leave it blank
+documentation_screenshots_dir: $3 if provided, otherwise leave it blank
 
-2. **Code Documentation**
-   - Add/update docstrings for all public functions and classes
-   - Add inline comments for complex logic
-   - Ensure documentation follows language conventions (e.g., PEP 257 for Python)
+## Instructions
 
-3. **API Documentation** (if applicable)
-   - Document all endpoints
-   - Include request/response examples
-   - Document error codes and edge cases
+### 1. Analyze Changes
+- Run `git diff origin/main --stat` to see files changed and lines modified
+- Run `git diff origin/main --name-only` to get the list of changed files
+- For significant changes (>50 lines), run `git diff origin/main <file>` on specific files to understand the implementation details
 
-4. **User Guide**
-   - Create or update user-facing documentation
-   - Include step-by-step examples
-   - Add troubleshooting section if needed
+### 2. Read Specification (if provided)
+- If `spec_path` is provided, read the specification file to understand:
+  - Original requirements and goals
+  - Expected functionality
+  - Success criteria
+- Use this to frame the documentation around what was requested vs what was built
 
-5. **Developer Guide** (if applicable)
-   - Architecture overview
-   - How to extend/modify
-   - Development workflow
+### 3. Analyze and Copy Screenshots (if provided)
+- If `documentation_screenshots_dir` is provided, list and examine screenshots
+- Create `app_docs/assets/` directory if it doesn't exist
+- Copy all screenshot files (*.png) from `documentation_screenshots_dir` to `app_docs/assets/`
+  - Preserve original filenames
+  - Use `cp` command to copy files
+- Use visual context to better describe UI changes or visual features
+- Reference screenshots in documentation using relative paths (e.g., `assets/screenshot-name.png`)
 
-# Output Format
+### 4. Generate Documentation
+- Create a new documentation file in `app_docs/` directory
+- Filename format: `feature-{adw_id}-{descriptive-name}.md`
+  - Replace `{descriptive-name}` with a short feature name (e.g., "user-auth", "data-export", "search-ui")
+- Follow the Documentation Format below
+- Focus on:
+  - What was built (based on git diff)
+  - How it works (technical implementation)
+  - How to use it (user perspective)
+  - Any configuration or setup required
 
-Return your documentation updates as a JSON object:
+### 5. Update Conditional Documentation
+- After creating the documentation file, read `.claude/commands/conditional_docs.md`
+- Add an entry for the new documentation file with appropriate conditions
+- The entry should help future developers know when to read this documentation
+- Format the entry following the existing pattern in the file
 
-```json
-{
-  "summary": "Brief summary of documentation updates",
-  "files_updated": [
-    {
-      "file": "path/to/file",
-      "changes": "Description of documentation changes made",
-      "sections_added": ["Section 1", "Section 2"]
-    }
-  ],
-  "new_files_created": [
-    {
-      "file": "path/to/new/doc.md",
-      "purpose": "What this documentation file covers"
-    }
-  ],
-  "documentation_coverage": {
-    "functions_documented": 15,
-    "total_functions": 15,
-    "coverage_percentage": 100
-  }
-}
+### 6. Final Output
+- When you finish writing the documentation and updating conditional_docs.md, return exclusively the path to the documentation file created and nothing else
+
+## Documentation Format
+
+```md
+# <Feature Title>
+
+**ADW ID:** <adw_id>
+**Date:** <current date>
+**Specification:** <spec_path or "N/A">
+
+## Overview
+
+<2-3 sentence summary of what was built and why>
+
+## Screenshots
+
+<If documentation_screenshots_dir was provided and screenshots were copied>
+
+![<Description>](assets/<screenshot-filename.png>)
+
+## What Was Built
+
+<List the main components/features implemented based on the git diff analysis>
+
+- <Component/feature 1>
+- <Component/feature 2>
+- <etc>
+
+## Technical Implementation
+
+### Files Modified
+
+<List key files changed with brief description of changes>
+
+- `<file_path>`: <what was changed/added>
+- `<file_path>`: <what was changed/added>
+
+### Key Changes
+
+<Describe the most important technical changes in 3-5 bullet points>
+
+## How to Use
+
+<Step-by-step instructions for using the new feature>
+
+1. <Step 1>
+2. <Step 2>
+3. <etc>
+
+## Configuration
+
+<Any configuration options, environment variables, or settings>
+
+## Testing
+
+<Brief description of how to test the feature>
+
+## Notes
+
+<Any additional context, limitations, or future considerations>
 ```
 
-# Instructions
+## Conditional Docs Entry Format
 
-1. Review all code changes from git diff
-2. Identify what needs documentation
-3. Update existing docs (README, docstrings)
-4. Create new docs if needed (user guides, API docs)
-5. Ensure examples are clear and practical
-6. Test that examples actually work
-7. Follow documentation best practices
-8. Return ONLY the JSON object as specified above
+After creating the documentation, add this entry to `.claude/commands/conditional_docs.md`:
 
-# Documentation Best Practices
+```md
+- app_docs/<your_documentation_file>.md
+  - Conditions:
+    - When working with <feature area>
+    - When implementing <related functionality>
+    - When troubleshooting <specific issues>
+```
 
-- Use clear, concise language
-- Include practical examples
-- Document edge cases and limitations
-- Keep documentation close to code (docstrings)
-- Use consistent formatting
-- Include "why" not just "what"
+## Report
+
+- IMPORTANT: Return exclusively the path to the documentation file created and nothing else.
