@@ -24,8 +24,10 @@ CLAUDE_PATH = os.getenv("CLAUDE_CODE_PATH", "claude")
 def check_claude_installed() -> Optional[str]:
     """Check if Claude Code CLI is installed. Return error message if not."""
     try:
+        # Merge with parent environment to preserve PATH
+        merged_env = os.environ.copy()
         result = subprocess.run(
-            [CLAUDE_PATH, "--version"], capture_output=True, text=True
+            [CLAUDE_PATH, "--version"], capture_output=True, text=True, env=merged_env
         )
         if result.returncode != 0:
             return (
@@ -191,8 +193,11 @@ def prompt_claude_code(request: AgentPromptRequest) -> AgentPromptResponse:
     try:
         # Execute Claude Code and pipe output to file
         with open(request.output_file, "w") as f:
+            # Merge custom env with parent environment to preserve PATH and other vars
+            merged_env = os.environ.copy()
+            merged_env.update(env)
             result = subprocess.run(
-                cmd, stdout=f, stderr=subprocess.PIPE, text=True, env=env
+                cmd, stdout=f, stderr=subprocess.PIPE, text=True, env=merged_env
             )
 
         if result.returncode == 0:
