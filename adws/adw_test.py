@@ -976,9 +976,13 @@ def main():
     # Log summary
     logger.info(f"Final test results: {passed_count} passed, {failed_count} failed")
 
-    # If unit tests failed or skip_e2e flag is set, skip E2E tests
-    if failed_count > 0:
-        logger.warning("Skipping E2E tests due to unit test failures")
+    # Check if critical tests failed (excluding linting-only failures)
+    critical_failures = [f for f in failed_tests if "linting" not in f.lower()]
+    has_critical_failures = len(critical_failures) > 0
+
+    # If critical unit tests failed or skip_e2e flag is set, skip E2E tests
+    if has_critical_failures:
+        logger.warning("Skipping E2E tests due to critical unit test failures")
         make_issue_comment(
             issue_number,
             format_issue_message(
