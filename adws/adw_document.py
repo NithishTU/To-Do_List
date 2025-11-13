@@ -22,7 +22,6 @@ Environment Requirements:
 - GITHUB_PAT: (Optional) GitHub Personal Access Token - only if using a different account than 'gh auth login'
 """
 
-import json
 import subprocess
 import sys
 import os
@@ -31,8 +30,6 @@ from typing import Tuple, Optional
 from dotenv import load_dotenv
 from adw_modules.data_types import (
     AgentTemplateRequest,
-    GitHubIssue,
-    IssueClassSlashCommand,
 )
 from adw_modules.agent import execute_template
 from adw_modules.github import (
@@ -41,9 +38,9 @@ from adw_modules.github import (
     make_issue_comment,
     get_repo_url,
 )
-from adw_modules.utils import make_adw_id, setup_logger, parse_json
+from adw_modules.utils import setup_logger, parse_json
 from adw_modules.state import ADWState
-from adw_modules.git_ops import commit_changes, finalize_git_operations
+from adw_modules.git_ops import finalize_git_operations
 from adw_modules.workflow_ops import format_issue_message, create_commit, ensure_adw_id, classify_issue
 
 # Agent name constant
@@ -168,7 +165,7 @@ def format_documentation_comment(doc_results: dict) -> str:
     comment_parts = [
         "## 📚 Documentation Results",
         "",
-        f"### Summary",
+        "### Summary",
         summary,
         ""
     ]

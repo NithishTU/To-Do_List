@@ -17,7 +17,6 @@ from adw_modules.data_types import (
     IssueClassSlashCommand,
 )
 from adw_modules.agent import execute_template
-from adw_modules.github import get_repo_url, extract_repo_path
 from adw_modules.state import ADWState
 from adw_modules.utils import parse_json
 
@@ -43,7 +42,7 @@ def format_issue_message(
 def extract_adw_info(text: str, temp_adw_id: str) -> Tuple[Optional[str], Optional[str]]:
     """Extract ADW workflow and ID from text using classify_adw agent.
     Returns (workflow_command, adw_id) tuple."""
-    
+
     # Use classify_adw to extract structured info
     request = AgentTemplateRequest(
         agent_name="adw_classifier",
@@ -52,31 +51,31 @@ def extract_adw_info(text: str, temp_adw_id: str) -> Tuple[Optional[str], Option
         adw_id=temp_adw_id,
         model="sonnet",
     )
-    
+
     try:
         response = execute_template(request)
-        
+
         if not response.success:
             print(f"Failed to classify ADW: {response.output}")
             return None, None
-        
+
         # Parse JSON response using utility that handles markdown
         try:
             data = parse_json(response.output, dict)
             adw_command = data.get("adw_slash_command", "").replace("/", "")  # Remove slash
             adw_id = data.get("adw_id")
-            
+
             # Validate command
             valid_workflows = ["adw_plan", "adw_build", "adw_test", "adw_plan_build", "adw_plan_build_test"]
             if adw_command and adw_command in valid_workflows:
                 return adw_command, adw_id
-            
+
             return None, None
-            
+
         except ValueError as e:
             print(f"Failed to parse classify_adw response: {e}")
             return None, None
-            
+
     except Exception as e:
         print(f"Error calling classify_adw: {e}")
         return None, None
@@ -87,14 +86,14 @@ def classify_issue(
 ) -> Tuple[Optional[IssueClassSlashCommand], Optional[str]]:
     """Classify GitHub issue and return appropriate slash command.
     Returns (command, error_message) tuple."""
-    
+
     # Use the classify_issue slash command template with minimal payload
     # Only include the essential fields: number, title, body
     minimal_issue_json = issue.model_dump_json(
-        by_alias=True, 
+        by_alias=True,
         include={"number", "title", "body"}
     )
-    
+
     request = AgentTemplateRequest(
         agent_name=AGENT_CLASSIFIER,
         slash_command="/classify_issue",
@@ -102,34 +101,34 @@ def classify_issue(
         adw_id=adw_id,
         model="sonnet",
     )
-    
+
     logger.debug(f"Classifying issue: {issue.title}")
-    
+
     response = execute_template(request)
-    
+
     logger.debug(f"Classification response: {response.model_dump_json(indent=2, by_alias=True)}")
-    
+
     if not response.success:
         return None, response.output
-    
+
     # Extract the classification from the response
     output = response.output.strip()
-    
+
     # Look for the classification pattern in the output
     # Claude might add explanation, so we need to extract just the command
     classification_match = re.search(r'(/chore|/bug|/feature|0)', output)
-    
+
     if classification_match:
         issue_command = classification_match.group(1)
     else:
         issue_command = output
-    
+
     if issue_command == "0":
         return None, f"No command selected: {response.output}"
-    
+
     if issue_command not in ["/chore", "/bug", "/feature"]:
         return None, f"Invalid command selected: {response.output}"
-    
+
     return issue_command, None  # type: ignore
 
 
@@ -286,11 +285,11 @@ def create_pull_request(
 ) -> Tuple[Optional[str], Optional[str]]:
     """Create a pull request for the implemented changes.
     Returns (pr_url, error_message) tuple."""
-    
+
     # Get plan file from state (may be None for test runs)
     plan_file = state.get("plan_file") or "No plan file (test run)"
     adw_id = state.get("adw_id")
-    
+
     # If we don't have issue data, try to construct minimal data
     if not issue:
         issue_data = state.get("issue", {})
@@ -306,7 +305,7 @@ def create_pull_request(
             issue_json = json.dumps(issue, default=str)
     else:
         issue_json = issue.model_dump_json(by_alias=True)
-    
+
     request = AgentTemplateRequest(
         agent_name=AGENT_PR_CREATOR,
         slash_command="/pull_request",
@@ -331,30 +330,30 @@ def ensure_plan_exists(state: ADWState, issue_number: str) -> str:
     # Check if plan file is in state
     if state.get("plan_file"):
         return state.get("plan_file")
-    
+
     # Check current branch
     from adw_modules.git_ops import get_current_branch
     branch = get_current_branch()
-    
+
     # Look for plan in branch name
     if f"-{issue_number}-" in branch:
         # Look for plan file
         plans = glob.glob(f"specs/*{issue_number}*.md")
         if plans:
             return plans[0]
-    
+
     # No plan found
     raise ValueError(f"No plan found for issue {issue_number}. Run adw_plan.py first.")
 
 
 def ensure_adw_id(issue_number: str, adw_id: Optional[str] = None, logger: Optional[logging.Logger] = None) -> str:
     """Get ADW ID or create a new one and initialize state.
-    
+
     Args:
         issue_number: The issue number to find/create ADW ID for
         adw_id: Optional existing ADW ID to use
         logger: Optional logger instance
-        
+
     Returns:
         The ADW ID (existing or newly created)
     """
@@ -376,7 +375,7 @@ def ensure_adw_id(issue_number: str, adw_id: Optional[str] = None, logger: Optio
         else:
             print(f"Created new ADW state for provided ID: {adw_id}")
         return adw_id
-    
+
     # No ADW ID provided, create new one with state
     from adw_modules.utils import make_adw_id
     new_adw_id = make_adw_id()
@@ -399,12 +398,12 @@ def find_existing_branch_for_issue(issue_number: str, adw_id: Optional[str] = No
         capture_output=True,
         text=True
     )
-    
+
     if result.returncode != 0:
         return None
-    
+
     branches = result.stdout.strip().split('\n')
-    
+
     # Look for branch with standardized pattern: *-issue-{issue_number}-adw-{adw_id}-*
     for branch in branches:
         branch = branch.strip().replace('* ', '').replace('remotes/origin/', '')
@@ -415,7 +414,7 @@ def find_existing_branch_for_issue(issue_number: str, adw_id: Optional[str] = No
             elif not adw_id:
                 # Return first match if no adw_id specified
                 return branch
-    
+
     return None
 
 
@@ -423,20 +422,20 @@ def find_plan_for_issue(issue_number: str, adw_id: Optional[str] = None) -> Opti
     """Find plan file for the given issue number and optional adw_id.
     Returns path to plan file if found, None otherwise."""
     import os
-    
+
     # Get project root
     project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     agents_dir = os.path.join(project_root, "agents")
-    
+
     if not os.path.exists(agents_dir):
         return None
-    
+
     # If adw_id is provided, check specific directory first
     if adw_id:
         plan_path = os.path.join(agents_dir, adw_id, AGENT_PLANNER, "plan.md")
         if os.path.exists(plan_path):
             return plan_path
-    
+
     # Otherwise, search all agent directories
     for agent_id in os.listdir(agents_dir):
         agent_path = os.path.join(agents_dir, agent_id)
@@ -446,7 +445,7 @@ def find_plan_for_issue(issue_number: str, adw_id: Optional[str] = None) -> Opti
                 # Check if this plan is for our issue by reading branch info or checking commits
                 # For now, return the first plan found (can be improved)
                 return plan_path
-    
+
     return None
 
 
@@ -457,11 +456,11 @@ def create_or_find_branch(
     logger: logging.Logger
 ) -> Tuple[str, Optional[str]]:
     """Create or find a branch for the given issue.
-    
+
     1. First checks state for existing branch name
     2. Then looks for existing branches matching the issue
     3. If none found, classifies the issue and creates a new branch
-    
+
     Returns (branch_name, error_message) tuple.
     """
     # 1. Check state for branch name
@@ -475,12 +474,12 @@ def create_or_find_branch(
             result = subprocess.run(["git", "checkout", branch_name], capture_output=True, text=True)
             if result.returncode != 0:
                 # Branch might not exist locally, try to create from remote
-                result = subprocess.run(["git", "checkout", "-b", branch_name, f"origin/{branch_name}"], 
+                result = subprocess.run(["git", "checkout", "-b", branch_name, f"origin/{branch_name}"],
                                       capture_output=True, text=True)
                 if result.returncode != 0:
                     return "", f"Failed to checkout branch: {result.stderr}"
         return branch_name, None
-    
+
     # 2. Look for existing branch
     adw_id = state.get("adw_id")
     existing_branch = find_existing_branch_for_issue(issue_number, adw_id)
@@ -492,29 +491,29 @@ def create_or_find_branch(
             return "", f"Failed to checkout branch: {result.stderr}"
         state.update(branch_name=existing_branch)
         return existing_branch, None
-    
+
     # 3. Create new branch - classify issue first
     logger.info("No existing branch found, creating new one")
-    
+
     # Classify the issue
     issue_command, error = classify_issue(issue, adw_id, logger)
     if error:
         return "", f"Failed to classify issue: {error}"
-    
+
     state.update(issue_class=issue_command)
-    
+
     # Generate branch name
     branch_name, error = generate_branch_name(issue, issue_command, adw_id, logger)
     if error:
         return "", f"Failed to generate branch name: {error}"
-    
+
     # Create the branch
     from adw_modules.git_ops import create_branch
     success, error = create_branch(branch_name)
     if not success:
         return "", f"Failed to create branch: {error}"
-    
+
     state.update(branch_name=branch_name)
     logger.info(f"Created and checked out new branch: {branch_name}")
-    
+
     return branch_name, None

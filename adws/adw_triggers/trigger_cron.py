@@ -67,29 +67,29 @@ def signal_handler(signum, frame):
 def should_process_issue(issue_number: int) -> bool:
     """Determine if an issue should be processed based on comments."""
     comments = fetch_issue_comments(REPO_PATH, issue_number)
-    
+
     # If no comments, it's a new issue - process it
     if not comments:
         print(f"INFO: Issue #{issue_number} has no comments - marking for processing")
         return True
-    
+
     # Get the latest comment
     latest_comment = comments[-1]
     comment_body = latest_comment.get("body", "").lower()
     comment_id = latest_comment.get("id")
-    
+
     # Check if we've already processed this comment
     last_processed_comment = issue_last_comment.get(issue_number)
     if last_processed_comment == comment_id:
         # DEBUG level - not printing
         return False
-    
+
     # Check if latest comment is exactly 'adw' (after stripping whitespace)
     if comment_body.strip() == "adw":
         print(f"INFO: Issue #{issue_number} - latest comment is 'adw' - marking for processing")
         issue_last_comment[issue_number] = comment_id
         return True
-    
+
     # DEBUG level - not printing
     return False
 
@@ -98,11 +98,11 @@ def trigger_adw_workflow(issue_number: int) -> bool:
     """Trigger the ADW plan and build workflow for a specific issue."""
     try:
         script_path = Path(__file__).parent.parent / "adw_plan_build.py"
-        
+
         print(f"INFO: Triggering ADW workflow for issue #{issue_number}")
-        
+
         cmd = [sys.executable, str(script_path), str(issue_number)]
-        
+
         # Run the manual trigger script
         result = subprocess.run(
             cmd,
@@ -110,7 +110,7 @@ def trigger_adw_workflow(issue_number: int) -> bool:
             text=True,
             cwd=script_path.parent
         )
-        
+
         if result.returncode == 0:
             print(f"INFO: Successfully triggered workflow for issue #{issue_number}")
             # DEBUG level - not printing output
@@ -119,7 +119,7 @@ def trigger_adw_workflow(issue_number: int) -> bool:
             print(f"ERROR: Failed to trigger workflow for issue #{issue_number}")
             print(f"ERROR: {result.stderr}")
             return False
-            
+
     except Exception as e:
         print(f"ERROR: Exception while triggering workflow for issue #{issue_number}: {e}")
         return False
@@ -128,59 +128,59 @@ def trigger_adw_workflow(issue_number: int) -> bool:
 def check_and_process_issues():
     """Main function that checks for issues and processes qualifying ones."""
     if shutdown_requested:
-        print(f"INFO: Shutdown requested, skipping check cycle")
+        print("INFO: Shutdown requested, skipping check cycle")
         return
-    
+
     start_time = time.time()
-    print(f"INFO: Starting issue check cycle")
-    
+    print("INFO: Starting issue check cycle")
+
     try:
         # Fetch all open issues
         issues = fetch_open_issues(REPO_PATH)
-        
+
         if not issues:
-            print(f"INFO: No open issues found")
+            print("INFO: No open issues found")
             return
-        
+
         # Track newly qualified issues
         new_qualifying_issues = []
-        
+
         # Check each issue
         for issue in issues:
             issue_number = issue.number
             if not issue_number:
                 continue
-            
+
             # Skip if already processed in this session
             if issue_number in processed_issues:
                 continue
-            
+
             # Check if issue should be processed
             if should_process_issue(issue_number):
                 new_qualifying_issues.append(issue_number)
-        
+
         # Process qualifying issues
         if new_qualifying_issues:
             print(f"INFO: Found {len(new_qualifying_issues)} new qualifying issues: {new_qualifying_issues}")
-            
+
             for issue_number in new_qualifying_issues:
                 if shutdown_requested:
-                    print(f"INFO: Shutdown requested, stopping issue processing")
+                    print("INFO: Shutdown requested, stopping issue processing")
                     break
-                
+
                 # Trigger the workflow
                 if trigger_adw_workflow(issue_number):
                     processed_issues.add(issue_number)
                 else:
                     print(f"WARNING: Failed to process issue #{issue_number}, will retry in next cycle")
         else:
-            print(f"INFO: No new qualifying issues found")
-        
+            print("INFO: No new qualifying issues found")
+
         # Log performance metrics
         cycle_time = time.time() - start_time
         print(f"INFO: Check cycle completed in {cycle_time:.2f} seconds")
         print(f"INFO: Total processed issues in session: {len(processed_issues)}")
-        
+
     except Exception as e:
         print(f"ERROR: Error during check cycle: {e}")
         import traceback
@@ -189,27 +189,27 @@ def check_and_process_issues():
 
 def main():
     """Main entry point for the cron trigger."""
-    print(f"INFO: Starting ADW cron trigger")
+    print("INFO: Starting ADW cron trigger")
     print(f"INFO: Repository: {REPO_PATH}")
-    print(f"INFO: Polling interval: 20 seconds")
-    
+    print("INFO: Polling interval: 20 seconds")
+
     # Set up signal handlers
     signal.signal(signal.SIGINT, signal_handler)
     signal.signal(signal.SIGTERM, signal_handler)
-    
+
     # Schedule the check function
     schedule.every(20).seconds.do(check_and_process_issues)
-    
+
     # Run initial check immediately
     check_and_process_issues()
-    
+
     # Main loop
-    print(f"INFO: Entering main scheduling loop")
+    print("INFO: Entering main scheduling loop")
     while not shutdown_requested:
         schedule.run_pending()
         time.sleep(1)
-    
-    print(f"INFO: Shutdown complete")
+
+    print("INFO: Shutdown complete")
 
 
 if __name__ == "__main__":
@@ -223,5 +223,5 @@ if __name__ == "__main__":
         print("the ADW workflow for qualifying issues.")
         print("\nNote: Repository URL is automatically detected from git remote.")
         sys.exit(0)
-    
+
     main()

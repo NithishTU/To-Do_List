@@ -44,9 +44,9 @@ from adw_modules.github import (
     make_issue_comment,
     get_repo_url,
 )
-from adw_modules.utils import make_adw_id, setup_logger, parse_json
+from adw_modules.utils import setup_logger, parse_json
 from adw_modules.state import ADWState
-from adw_modules.git_ops import commit_changes, finalize_git_operations
+from adw_modules.git_ops import finalize_git_operations
 from adw_modules.workflow_ops import format_issue_message, create_commit, ensure_adw_id, classify_issue
 # Removed create_or_find_branch - now using state directly
 
@@ -98,12 +98,12 @@ def parse_args(
     """Parse command line arguments.
     Returns (issue_number, adw_id, skip_e2e) where issue_number and adw_id may be None."""
     skip_e2e = False
-    
+
     # Check for --skip-e2e flag in args
     if "--skip-e2e" in sys.argv:
         skip_e2e = True
         sys.argv.remove("--skip-e2e")
-    
+
     # If we have state from stdin, we might not need issue number from args
     if state:
         # In piped mode, we might have no args at all
@@ -113,7 +113,7 @@ def parse_args(
         else:
             # Otherwise, we'll get issue from state
             return None, None, skip_e2e
-    
+
     # Standalone mode - need at least issue number
     if len(sys.argv) < 2:
         usage_msg = [
@@ -173,15 +173,7 @@ def git_branch(
 
 
 # Removed duplicate pull_request function - now using finalize_git_operations from git_ops
-
-
-def format_issue_message(
-    adw_id: str, agent_name: str, message: str, session_id: Optional[str] = None
-) -> str:
-    """Format a message for issue comments with ADW tracking."""
-    if session_id:
-        return f"{adw_id}_{agent_name}_{session_id}: {message}"
-    return f"{adw_id}_{agent_name}: {message}"
+# Removed duplicate format_issue_message function - using from workflow_ops
 
 
 def log_test_results(
@@ -193,26 +185,26 @@ def log_test_results(
     """Log comprehensive test results summary to the issue."""
     issue_number = state.get("issue_number")
     adw_id = state.get("adw_id")
-    
+
     if not issue_number:
         logger.warning("No issue number in state, skipping test results logging")
         return
-    
+
     # Calculate counts
     passed_count = sum(1 for r in results if r.passed)
     failed_count = len(results) - passed_count
     e2e_passed_count = sum(1 for r in e2e_results if r.passed)
     e2e_failed_count = len(e2e_results) - e2e_passed_count
-    
+
     # Create comprehensive summary
-    summary = f"## 📊 Test Run Summary\n\n"
-    
+    summary = "## 📊 Test Run Summary\n\n"
+
     # Unit tests summary
-    summary += f"### Unit Tests\n"
+    summary += "### Unit Tests\n"
     summary += f"**Total Tests:** {len(results)}\n"
     summary += f"**Passed:** {passed_count} ✅\n"
     summary += f"**Failed:** {failed_count} ❌\n\n"
-    
+
     if results:
         summary += "#### Details:\n"
         for result in results:
@@ -220,14 +212,14 @@ def log_test_results(
             summary += f"- {status} **{result.test_name}**\n"
             if not result.passed and result.error:
                 summary += f"  - Error: {result.error[:200]}...\n"
-    
+
     # E2E tests summary if they were run
     if e2e_results:
-        summary += f"\n### E2E Tests\n"
+        summary += "\n### E2E Tests\n"
         summary += f"**Total Tests:** {len(e2e_results)}\n"
         summary += f"**Passed:** {e2e_passed_count} ✅\n"
         summary += f"**Failed:** {e2e_failed_count} ❌\n\n"
-        
+
         summary += "#### Details:\n"
         for result in e2e_results:
             status = "✅" if result.passed else "❌"
@@ -236,22 +228,22 @@ def log_test_results(
                 summary += f"  - Error: {result.error[:200]}...\n"
             if result.screenshots:
                 summary += f"  - Screenshots: {', '.join(result.screenshots)}\n"
-    
+
     # Overall status
     total_failures = failed_count + e2e_failed_count
     if total_failures > 0:
-        summary += f"\n### ❌ Overall Status: FAILED\n"
+        summary += "\n### ❌ Overall Status: FAILED\n"
         summary += f"Total failures: {total_failures}\n"
     else:
-        summary += f"\n### ✅ Overall Status: PASSED\n"
+        summary += "\n### ✅ Overall Status: PASSED\n"
         summary += f"All {len(results) + len(e2e_results)} tests passed successfully!\n"
-    
+
     # Post the summary to the issue
     make_issue_comment(
         issue_number,
         format_issue_message(adw_id, "test_summary", summary)
     )
-    
+
     logger.info(f"Posted comprehensive test results summary to issue #{issue_number}")
 
 
@@ -881,19 +873,19 @@ def main():
 
     # Parse arguments
     arg_issue_number, arg_adw_id, skip_e2e = parse_args(None)
-    
+
     # Initialize state and issue number
     issue_number = arg_issue_number
-    
+
     # Ensure we have an issue number
     if not issue_number:
         print("Error: No issue number provided", file=sys.stderr)
         sys.exit(1)
-    
+
     # Ensure ADW ID exists with initialized state
     temp_logger = setup_logger(arg_adw_id, "adw_test") if arg_adw_id else None
     adw_id = ensure_adw_id(issue_number, arg_adw_id, temp_logger)
-    
+
     # Load the state that was created/found by ensure_adw_id
     state = ADWState.load(adw_id, temp_logger)
 
@@ -911,7 +903,7 @@ def main():
     except ValueError as e:
         logger.error(f"Error getting repository URL: {e}")
         sys.exit(1)
-    
+
     # We'll fetch issue details later only if needed
     issue = None
     issue_class = state.get("issue_class")
@@ -932,11 +924,11 @@ def main():
     else:
         # No branch in state - create a test-specific branch
         logger.info("No branch in state, creating test branch")
-        
+
         # Generate simple test branch name without classification
         branch_name = f"test-issue-{issue_number}-adw-{adw_id}"
         logger.info(f"Generated test branch name: {branch_name}")
-        
+
         # Create the branch
         from adw_modules.git_ops import create_branch
         success, error = create_branch(branch_name)
@@ -947,7 +939,7 @@ def main():
                 format_issue_message(adw_id, "ops", f"❌ Error creating branch: {error}")
             )
             sys.exit(1)
-        
+
         state.update(branch_name=branch_name)
         state.save("adw_test")
         logger.info(f"Created and checked out new test branch: {branch_name}")
@@ -1048,7 +1040,7 @@ def main():
     # Fetch issue details if we haven't already
     if not issue:
         issue = fetch_issue(issue_number, repo_path)
-    
+
     # Get issue classification if we need it for commit
     if not issue_class:
         issue_class, error = classify_issue(issue, adw_id, logger)
@@ -1057,7 +1049,7 @@ def main():
             issue_class = "/chore"
         state.update(issue_class=issue_class)
         state.save("adw_test")
-    
+
     commit_msg, error = create_commit(AGENT_TESTER, issue, issue_class, adw_id, logger)
 
     if error:
@@ -1074,7 +1066,7 @@ def main():
 
     # Log comprehensive test results to the issue
     log_test_results(state, results, e2e_results, logger)
-    
+
     # Finalize git operations (push and create/update PR)
     logger.info("\n=== Finalizing git operations ===")
     finalize_git_operations(state, logger)
@@ -1082,15 +1074,15 @@ def main():
     # Update state with test results
     # Note: test_results is not part of core state, but save anyway to track completion
     state.save("adw_test")
-    
+
     # Output state for chaining
     state.to_stdout()
-    
+
     # Exit with appropriate code
     total_failures = failed_count + e2e_failed_count
     if total_failures > 0:
         logger.info(f"Test suite completed with failures for issue #{issue_number}")
-        failure_msg = f"❌ Test suite completed with failures:\n"
+        failure_msg = "❌ Test suite completed with failures:\n"
         if failed_count > 0:
             failure_msg += f"- Unit tests: {failed_count} failures\n"
         if e2e_failed_count > 0:
@@ -1102,7 +1094,7 @@ def main():
         sys.exit(1)
     else:
         logger.info(f"Test suite completed successfully for issue #{issue_number}")
-        success_msg = f"✅ All tests passed successfully!\n"
+        success_msg = "✅ All tests passed successfully!\n"
         success_msg += f"- Unit tests: {passed_count} passed\n"
         if e2e_results:
             success_msg += f"- E2E tests: {e2e_passed_count} passed"

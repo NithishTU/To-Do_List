@@ -17,10 +17,10 @@ LOG_BASE_DIR = os.environ.get("CLAUDE_HOOKS_LOG_DIR", "logs")
 def get_session_log_dir(session_id: str) -> Path:
     """
     Get the log directory for a specific session.
-    
+
     Args:
         session_id: The Claude session ID
-        
+
     Returns:
         Path object for the session's log directory
     """
@@ -29,10 +29,10 @@ def get_session_log_dir(session_id: str) -> Path:
 def ensure_session_log_dir(session_id: str) -> Path:
     """
     Ensure the log directory for a session exists.
-    
+
     Args:
         session_id: The Claude session ID
-        
+
     Returns:
         Path object for the session's log directory
     """

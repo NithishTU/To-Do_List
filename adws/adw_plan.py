@@ -44,7 +44,7 @@ from adw_modules.workflow_ops import (
     AGENT_PLANNER,
 )
 from adw_modules.utils import setup_logger
-from adw_modules.data_types import GitHubIssue, IssueClassSlashCommand
+from adw_modules.data_types import GitHubIssue
 
 
 def check_env_vars(logger: Optional[logging.Logger] = None) -> None:
@@ -262,7 +262,7 @@ def main():
 
     # Save final state
     state.save("adw_plan")
-    
+
     # Post final state summary to issue
     make_issue_comment(
         issue_number,

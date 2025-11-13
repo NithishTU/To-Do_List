@@ -79,7 +79,7 @@ def main():
     # Ensure ADW ID exists with initialized state
     adw_id = ensure_adw_id(issue_number, adw_id)
     print(f"{'='*60}")
-    print(f"ADW Complete Workflow")
+    print("ADW Complete Workflow")
     print(f"{'='*60}")
     print(f"Issue Number: #{issue_number}")
     print(f"ADW ID: {adw_id}")
@@ -108,17 +108,17 @@ def main():
 
     # All phases completed successfully
     print(f"\n{'='*60}")
-    print(f"✅ COMPLETE WORKFLOW FINISHED SUCCESSFULLY")
+    print("✅ COMPLETE WORKFLOW FINISHED SUCCESSFULLY")
     print(f"{'='*60}")
     print(f"Issue: #{issue_number}")
     print(f"ADW ID: {adw_id}")
-    print(f"\nAll 5 phases completed:")
-    print(f"  ✅ PLAN - Implementation plan created")
-    print(f"  ✅ BUILD - Solution implemented")
-    print(f"  ✅ TEST - Tests passed")
-    print(f"  ✅ REVIEW - Code reviewed")
-    print(f"  ✅ DOCUMENT - Documentation generated")
-    print(f"\nCheck your GitHub PR for the complete implementation!")
+    print("\nAll 5 phases completed:")
+    print("  ✅ PLAN - Implementation plan created")
+    print("  ✅ BUILD - Solution implemented")
+    print("  ✅ TEST - Tests passed")
+    print("  ✅ REVIEW - Code reviewed")
+    print("  ✅ DOCUMENT - Documentation generated")
+    print("\nCheck your GitHub PR for the complete implementation!")
     print(f"{'='*60}\n")
 
 

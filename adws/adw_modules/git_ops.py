@@ -6,7 +6,10 @@ Provides centralized git operations that build on top of github.py module.
 import subprocess
 import json
 import logging
-from typing import Optional, Tuple
+from typing import Optional, Tuple, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .state import ADWState
 
 # Import GitHub functions from existing module
 from adw_modules.github import get_repo_url, extract_repo_path, make_issue_comment
@@ -38,9 +41,9 @@ def check_pr_exists(branch_name: str) -> Optional[str]:
     try:
         repo_url = get_repo_url()
         repo_path = extract_repo_path(repo_url)
-    except Exception as e:
+    except Exception:
         return None
-    
+
     result = subprocess.run(
         ["gh", "pr", "list", "--repo", repo_path, "--head", branch_name, "--json", "url"],
         capture_output=True, text=True
@@ -80,12 +83,12 @@ def commit_changes(message: str) -> Tuple[bool, Optional[str]]:
     result = subprocess.run(["git", "status", "--porcelain"], capture_output=True, text=True)
     if not result.stdout.strip():
         return True, None  # No changes to commit
-    
+
     # Stage all changes
     result = subprocess.run(["git", "add", "-A"], capture_output=True, text=True)
     if result.returncode != 0:
         return False, result.stderr
-    
+
     # Commit
     result = subprocess.run(
         ["git", "commit", "-m", message],
@@ -108,20 +111,20 @@ def finalize_git_operations(state: 'ADWState', logger: logging.Logger) -> None:
         else:
             logger.error("No branch name in state and current branch is main, skipping git operations")
             return
-    
+
     # Always push
     success, error = push_branch(branch_name)
     if not success:
         logger.error(f"Failed to push branch: {error}")
         return
-    
+
     logger.info(f"Pushed branch: {branch_name}")
-    
+
     # Handle PR
     pr_url = check_pr_exists(branch_name)
     issue_number = state.get("issue_number")
     adw_id = state.get("adw_id")
-    
+
     if pr_url:
         logger.info(f"Found existing PR: {pr_url}")
         # Post PR link for easy reference
@@ -138,7 +141,7 @@ def finalize_git_operations(state: 'ADWState', logger: logging.Logger) -> None:
                 repo_path = extract_repo_path(repo_url)
                 from adw_modules.github import fetch_issue
                 issue = fetch_issue(issue_number, repo_path)
-                
+
                 from adw_modules.workflow_ops import create_pull_request
                 pr_url, error = create_pull_request(branch_name, issue, state, logger)
             except Exception as e:
@@ -146,7 +149,7 @@ def finalize_git_operations(state: 'ADWState', logger: logging.Logger) -> None:
                 pr_url, error = None, str(e)
         else:
             pr_url, error = None, "No issue number in state"
-        
+
         if pr_url:
             logger.info(f"Created PR: {pr_url}")
             # Post new PR link

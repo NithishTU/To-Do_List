@@ -11,7 +11,6 @@ from .data_types import (
     AgentPromptRequest,
     AgentPromptResponse,
     AgentTemplateRequest,
-    ClaudeCodeResultMessage,
 )
 
 # Load environment variables
@@ -206,8 +205,8 @@ def prompt_claude_code(request: AgentPromptRequest) -> AgentPromptResponse:
             # Parse the JSONL file
             messages, result_message = parse_jsonl_output(request.output_file)
 
-            # Convert JSONL to JSON array file
-            json_file = convert_jsonl_to_json(request.output_file)
+            # Convert JSONL to JSON array file for debugging
+            convert_jsonl_to_json(request.output_file)
 
             if result_message:
                 # Extract session_id from result message
@@ -216,14 +215,14 @@ def prompt_claude_code(request: AgentPromptRequest) -> AgentPromptResponse:
                 # Check if there was an error in the result
                 is_error = result_message.get("is_error", False)
                 subtype = result_message.get("subtype", "")
-                
+
                 # Handle error_during_execution case where there's no result field
                 if subtype == "error_during_execution":
                     error_msg = "Error during execution: Agent encountered an error and did not return a result"
                     return AgentPromptResponse(
                         output=error_msg, success=False, session_id=session_id
                     )
-                
+
                 result_text = result_message.get("result", "")
 
                 return AgentPromptResponse(

@@ -12,7 +12,7 @@ IssueClassSlashCommand = Literal["/chore", "/bug", "/feature"]
 ADWWorkflow = Literal[
     "adw_plan",           # Planning only
     "adw_build",          # Building only (excluded from webhook)
-    "adw_test",           # Testing only  
+    "adw_test",           # Testing only
     "adw_plan_build",     # Plan + Build
     "adw_plan_build_test" # Plan + Build + Test
 ]

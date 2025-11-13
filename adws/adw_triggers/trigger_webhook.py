@@ -20,7 +20,6 @@ Environment Requirements:
 import os
 import subprocess
 import sys
-from typing import Optional
 from fastapi import FastAPI, Request
 from dotenv import load_dotenv
 import uvicorn
@@ -51,7 +50,7 @@ ADW_BOT_IDENTIFIER = "[ADW-BOT]"
 AVAILABLE_WORKFLOWS = [
     "adw_plan",
     "adw_build",
-    "adw_test", 
+    "adw_test",
     "adw_plan_build",
     "adw_plan_build_test"
 ]
@@ -65,46 +64,46 @@ async def github_webhook(request: Request):
     try:
         # Get event type from header
         event_type = request.headers.get("X-GitHub-Event", "")
-        
+
         # Parse webhook payload
         payload = await request.json()
-        
+
         # Extract event details
         action = payload.get("action", "")
         issue = payload.get("issue", {})
         issue_number = issue.get("number")
-        
+
         print(f"Received webhook: event={event_type}, action={action}, issue_number={issue_number}")
-        
+
         workflow = None
         provided_adw_id = None
         trigger_reason = ""
         content_to_check = ""
-        
+
         # Check if this is an issue opened event
         if event_type == "issues" and action == "opened" and issue_number:
             issue_body = issue.get("body", "")
             content_to_check = issue_body
-            
-            # Check if body contains "adw_" 
+
+            # Check if body contains "adw_"
             if "adw_" in issue_body.lower():
                 # Use temporary ID for classification
                 temp_id = make_adw_id()
                 workflow, provided_adw_id = extract_adw_info(issue_body, temp_id)
                 if workflow:
                     trigger_reason = f"New issue with {workflow} workflow"
-        
+
         # Check if this is an issue comment
         elif event_type == "issue_comment" and action == "created" and issue_number:
             comment = payload.get("comment", {})
             comment_body = comment.get("body", "")
             content_to_check = comment_body
-            
+
             print(f"Comment body: '{comment_body}'")
-            
+
             # Ignore comments from ADW bot to prevent loops
             if ADW_BOT_IDENTIFIER in comment_body:
-                print(f"Ignoring ADW bot comment to prevent loop")
+                print("Ignoring ADW bot comment to prevent loop")
                 workflow = None
             # Check if comment contains "adw_"
             elif "adw_" in comment_body.lower():
@@ -113,28 +112,28 @@ async def github_webhook(request: Request):
                 workflow, provided_adw_id = extract_adw_info(comment_body, temp_id)
                 if workflow:
                     trigger_reason = f"Comment with {workflow} workflow"
-        
+
         # Validate workflow constraints
         if workflow == "adw_build" and not provided_adw_id:
-            print(f"adw_build requires an adw_id, skipping")
+            print("adw_build requires an adw_id, skipping")
             workflow = None
-        
+
         if workflow:
             # Use provided ADW ID or generate a new one
             adw_id = provided_adw_id or make_adw_id()
-            
+
             # If ADW ID was provided, update/create state file
             if provided_adw_id:
                 state = ADWState(provided_adw_id)
                 state.update(adw_id=provided_adw_id, issue_number=str(issue_number))
                 state.save("webhook_trigger")
-            
+
             # Set up logger
             logger = setup_logger(adw_id, "webhook_trigger")
             logger.info(f"Detected workflow: {workflow} from content: {content_to_check[:100]}...")
             if provided_adw_id:
                 logger.info(f"Using provided ADW ID: {provided_adw_id}")
-            
+
             # Post comment to issue about detected workflow
             try:
                 make_issue_comment(
@@ -146,29 +145,29 @@ async def github_webhook(request: Request):
                 )
             except Exception as e:
                 logger.warning(f"Failed to post issue comment: {e}")
-            
-            # Build command to run the appropriate workflow  
+
+            # Build command to run the appropriate workflow
             script_dir = os.path.dirname(os.path.abspath(__file__))
             adws_dir = os.path.dirname(script_dir)
             repo_root = os.path.dirname(adws_dir)  # Go up to repository root
             trigger_script = os.path.join(adws_dir, f"{workflow}.py")
-            
+
             cmd = ["uv", "run", trigger_script, str(issue_number), adw_id]
-            
+
             print(f"Launching {workflow} for issue #{issue_number}")
             print(f"Command: {' '.join(cmd)} (reason: {trigger_reason})")
             print(f"Working directory: {repo_root}")
-            
+
             # Launch in background using Popen
-            process = subprocess.Popen(
+            subprocess.Popen(
                 cmd,
                 cwd=repo_root,  # Run from repository root where .claude/commands/ is located
                 env=os.environ.copy()  # Pass all environment variables
             )
-            
+
             print(f"Background process started for issue #{issue_number} with ADW ID: {adw_id}")
             print(f"Logs will be written to: agents/{adw_id}/{workflow}/execution.log")
-            
+
             # Return immediately
             return {
                 "status": "accepted",
@@ -185,7 +184,7 @@ async def github_webhook(request: Request):
                 "status": "ignored",
                 "reason": f"Not a triggering event (event={event_type}, action={action})"
             }
-            
+
     except Exception as e:
         print(f"Error processing webhook: {e}")
         # Always return 200 to GitHub to prevent retries
@@ -203,7 +202,7 @@ async def health():
         script_dir = os.path.dirname(os.path.abspath(__file__))
         # Health check is in adw_tests, not adw_triggers
         health_check_script = os.path.join(os.path.dirname(script_dir), "adw_tests", "health_check.py")
-        
+
         # Run health check with timeout
         result = subprocess.run(
             ["uv", "run", health_check_script],
@@ -212,25 +211,25 @@ async def health():
             timeout=30,
             cwd=os.path.dirname(script_dir)  # Run from adws directory
         )
-        
+
         # Print the health check output for debugging
         print("=== Health Check Output ===")
         print(result.stdout)
         if result.stderr:
             print("=== Health Check Errors ===")
             print(result.stderr)
-        
+
         # Parse the output - look for the overall status
         output_lines = result.stdout.strip().split('\n')
         is_healthy = result.returncode == 0
-        
+
         # Extract key information from output
         warnings = []
         errors = []
-        
+
         capturing_warnings = False
         capturing_errors = False
-        
+
         for line in output_lines:
             if "⚠️  Warnings:" in line:
                 capturing_warnings = True
@@ -242,12 +241,12 @@ async def health():
                 continue
             elif "📝 Next Steps:" in line:
                 break
-            
+
             if capturing_warnings and line.strip().startswith("-"):
                 warnings.append(line.strip()[2:])
             elif capturing_errors and line.strip().startswith("-"):
                 errors.append(line.strip()[2:])
-        
+
         return {
             "status": "healthy" if is_healthy else "unhealthy",
             "service": "adw-webhook-trigger",
@@ -258,7 +257,7 @@ async def health():
                 "details": "Run health_check.py directly for full report"
             }
         }
-        
+
     except subprocess.TimeoutExpired:
         return {
             "status": "unhealthy",
@@ -267,7 +266,7 @@ async def health():
         }
     except Exception as e:
         return {
-            "status": "unhealthy", 
+            "status": "unhealthy",
             "service": "adw-webhook-trigger",
             "error": f"Health check failed: {str(e)}"
         }
@@ -275,7 +274,7 @@ async def health():
 
 if __name__ == "__main__":
     print(f"Starting server on http://0.0.0.0:{PORT}")
-    print(f"Webhook endpoint: POST /gh-webhook")
-    print(f"Health check: GET /health")
-    
+    print("Webhook endpoint: POST /gh-webhook")
+    print("Health check: GET /health")
+
     uvicorn.run(app, host="0.0.0.0", port=PORT)

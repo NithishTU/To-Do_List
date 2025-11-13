@@ -38,7 +38,7 @@ print("=== E2B + Claude Code Integration POC ===\n")
 
 with Sandbox(envs={"ANTHROPIC_API_KEY": api_key}) as sandbox:
     print(f"✓ Sandbox created: {sandbox.sandbox_id}")
-    
+
     # Setup npm and install Claude Code
     print("\nInstalling Claude Code...")
     sandbox.commands.run("npm config set prefix ~/.npm-global")
@@ -47,30 +47,30 @@ with Sandbox(envs={"ANTHROPIC_API_KEY": api_key}) as sandbox:
         print("✓ Claude Code installed successfully")
     else:
         raise Exception(f"Failed to install Claude Code: {result.stderr}")
-    
+
     # Test 1: Direct command line execution
     print("\n--- Test 1: Direct CLI execution ---")
     result = sandbox.commands.run(
         "~/.npm-global/bin/claude -p 'What is 2+2?' --output-format text --dangerously-skip-permissions < /dev/null",
         timeout=30000
     )
-    print(f"Q: What is 2+2?")
+    print("Q: What is 2+2?")
     print(f"A: {result.stdout.strip()}")
-    
+
     # Test 2: JSON output format
     print("\n--- Test 2: JSON output format ---")
     result = sandbox.commands.run(
         "~/.npm-global/bin/claude -p 'What is the capital of France?' --output-format json --dangerously-skip-permissions < /dev/null",
         timeout=30000
     )
-    print(f"Q: What is the capital of France?")
+    print("Q: What is the capital of France?")
     if result.stdout:
         import json
         response = json.loads(result.stdout)
         print(f"A: {response['result']}")
         print(f"   Cost: ${response['total_cost_usd']}")
         print(f"   Duration: {response['duration_ms']}ms")
-    
+
     # Test 3: Python subprocess execution
     print("\n--- Test 3: Python subprocess execution ---")
     python_code = """
@@ -97,16 +97,16 @@ if result.returncode == 0:
 else:
     print(f"Error: {result.stderr}")
 """
-    
+
     execution = sandbox.run_code(python_code)
     if execution.logs and execution.logs.stdout:
         print(execution.logs.stdout.strip())
-    
+
     # Test 4: Verify non-TTY environment handling
     print("\n--- Test 4: Environment check ---")
     result = sandbox.commands.run("tty || echo 'No TTY (as expected)'")
     print(f"TTY Status: {result.stdout.strip()}")
-    
+
     result = sandbox.commands.run("echo $TERM")
     print(f"TERM variable: {result.stdout.strip() or 'not set'}")
 

@@ -19,13 +19,13 @@ class ADWState:
 
     def __init__(self, adw_id: str):
         """Initialize ADWState with a required ADW ID.
-        
+
         Args:
             adw_id: The ADW ID for this state (required)
         """
         if not adw_id:
             raise ValueError("adw_id is required for ADWState")
-        
+
         self.adw_id = adw_id
         # Start with minimal state
         self.data: Dict[str, Any] = {"adw_id": self.adw_id}

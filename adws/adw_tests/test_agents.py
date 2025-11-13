@@ -11,7 +11,6 @@ This script tests that both models can execute a simple prompt through agent.py 
 
 import sys
 import os
-import json
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dotenv import load_dotenv
 
@@ -40,10 +39,10 @@ def test_model(model: str, adw_id: str) -> tuple[bool, str]:
     print(f"\n{'='*50}")
     print(f"Testing model: {model}")
     print(f"{'='*50}")
-    
+
     # Create output file path
     output_file = f"logs/{adw_id}/agent_test_{model}.jsonl"
-    
+
     # Create request
     request = AgentPromptRequest(
         prompt=TEST_PROMPT,
@@ -53,12 +52,12 @@ def test_model(model: str, adw_id: str) -> tuple[bool, str]:
         dangerously_skip_permissions=True,  # Skip for testing
         output_file=output_file
     )
-    
+
     try:
         # Execute prompt
         print(f"Executing prompt for {model}...")
         response: AgentPromptResponse = prompt_claude_code(request)
-        
+
         if response.success:
             print(f"✅ {model} - Success!")
             print(f"Session ID: {response.session_id}")
@@ -68,7 +67,7 @@ def test_model(model: str, adw_id: str) -> tuple[bool, str]:
             print(f"❌ {model} - Failed!")
             print(f"Error: {response.output}")
             return False, f"{model}: {response.output}"
-            
+
     except Exception as e:
         error_msg = f"Exception: {str(e)}"
         print(f"❌ {model} - Exception!")
@@ -80,24 +79,24 @@ def main():
     """Run tests for all models in parallel."""
     # Generate ADW ID for this test run
     adw_id = make_adw_id()
-    
+
     print("Testing Claude Code agent with different models (in parallel)")
     print(f"ADW ID: {adw_id}")
     print(f"Models to test: {', '.join(MODELS)}")
-    print(f"Starting parallel execution...")
-    
+    print("Starting parallel execution...")
+
     # Track results
     results = {}
     all_success = True
-    
+
     # Run tests in parallel
     with ThreadPoolExecutor(max_workers=len(MODELS)) as executor:
         # Submit all test tasks
         future_to_model = {
-            executor.submit(test_model, model, adw_id): model 
+            executor.submit(test_model, model, adw_id): model
             for model in MODELS
         }
-        
+
         # Process results as they complete
         for future in as_completed(future_to_model):
             model = future_to_model[future]
@@ -110,20 +109,20 @@ def main():
                 results[model] = (False, f"Exception during test: {str(e)}")
                 all_success = False
                 print(f"❌ {model} - Exception during parallel execution: {str(e)}")
-    
+
     # Summary (ordered by original MODELS list)
     print(f"\n{'='*50}")
     print("Test Summary")
     print(f"{'='*50}")
-    
+
     for model in MODELS:
         if model in results:
             success, message = results[model]
             status = "✅ PASS" if success else "❌ FAIL"
             print(f"{status} - {message}")
-    
+
     print(f"\nOverall: {'✅ All tests passed!' if all_success else '❌ Some tests failed!'}")
-    
+
     # Exit with appropriate code
     sys.exit(0 if all_success else 1)
 
