@@ -56,7 +56,7 @@ AGENT_E2E_TESTER = "e2e_test_runner"
 AGENT_BRANCH_GENERATOR = "branch_generator"
 
 # Maximum number of test retry attempts after resolution
-MAX_TEST_RETRY_ATTEMPTS = 4
+MAX_TEST_RETRY_ATTEMPTS = 10
 MAX_E2E_TEST_RETRY_ATTEMPTS = 2  # E2E ui tests
 
 
@@ -977,7 +977,9 @@ def main():
     logger.info(f"Final test results: {passed_count} passed, {failed_count} failed")
 
     # Check if critical tests failed (excluding linting-only failures)
-    critical_failures = [f for f in failed_tests if "linting" not in f.lower()]
+    # Extract failed test names from results
+    failed_test_names = [r.test_name for r in results if not r.passed]
+    critical_failures = [name for name in failed_test_names if "linting" not in name.lower()]
     has_critical_failures = len(critical_failures) > 0
 
     # If critical unit tests failed or skip_e2e flag is set, skip E2E tests
